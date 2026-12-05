@@ -6247,6 +6247,17 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag", USER_DEPTH_CURSOR);
   RNA_def_property_ui_text(
       prop, "Cursor Surface Project", "Use the surface depth for cursor placement");
+
+  /* UV editing */
+  prop = RNA_def_property(srna, "uv_island_tolerance", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "uv_island_tolerance");
+  RNA_def_property_range(prop, 0.000001f, 0.1f);
+  RNA_def_property_ui_range(prop, 0.000001f, 0.001f, 0.001f, 6);
+  RNA_def_property_ui_text(prop,
+                           "UV Island Tolerance",
+                           "Maximum distance between the UVs of a shared vertex for faces to "
+                           "count as connected when selecting UV islands (used by Select Linked "
+                           "in the UV Editor and the UVs delimit in the 3D Viewport)");
 }
 
 static void rna_def_userdef_system(BlenderRNA *brna)

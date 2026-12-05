@@ -1147,7 +1147,11 @@ struct UserDef {
   DNA_DEPRECATED float gpu_viewport_quality = 0;
   short gp_manhattandist = 1, gp_euclideandist = 2, gp_eraser = 25;
   eGP_UserdefSettings gp_settings = {};
-  char _pad13[4] = {};
+  /**
+   * Maximum UV distance (per axis) at which face corners sharing a vertex
+   * are considered connected when selecting UV islands.
+   */
+  float uv_island_tolerance = 0.0001f;
   struct SolidLight light_param[4];
   float light_ambient[3] = {};
   eUserpref_Gizmo_Flag gizmo_flag = USER_GIZMO_DRAW;

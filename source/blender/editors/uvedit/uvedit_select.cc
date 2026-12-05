@@ -2880,7 +2880,7 @@ static void uv_select_linked_multi(const Scene *scene,
      *
      * Better solve this by having a delimit option for select-linked operator,
      * keeping island-select working as is. */
-    UvVertMap *vmap = BM_uv_vert_map_create(bm, !uv_select_sync, true);
+    UvVertMap *vmap = BM_uv_vert_map_create(bm, !uv_select_sync, true, U.uv_island_tolerance);
     if (vmap == nullptr) {
       continue;
     }
@@ -3215,7 +3215,7 @@ struct UVSelectLinkedHelper : NonCopyable, NonMovable {
       const ToolSettings *ts = scene->toolsettings;
       const bool uv_select_sync = (ts->uv_flag & UV_FLAG_SELECT_SYNC);
       BM_mesh_elem_table_ensure(bm, BM_FACE);
-      vmap_ = BM_uv_vert_map_create(bm, !uv_select_sync, true);
+      vmap_ = BM_uv_vert_map_create(bm, !uv_select_sync, true, U.uv_island_tolerance);
       if (vmap_ == nullptr) [[unlikely]] {
         /* This will keep attempting to allocate on every `face_add` call.
          * This is weak but such a corner case that it's not worth attempting to

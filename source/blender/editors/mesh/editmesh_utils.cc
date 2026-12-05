@@ -505,7 +505,10 @@ bool EDBM_uvselect_clear(BMesh *bm)
 /** \name UV Vertex Map API
  * \{ */
 
-UvVertMap *BM_uv_vert_map_create(BMesh *bm, const bool use_select, const bool respect_hide)
+UvVertMap *BM_uv_vert_map_create(BMesh *bm,
+                                 const bool use_select,
+                                 const bool respect_hide,
+                                 const float connect_limit)
 {
   /* NOTE: delimiting on alternate face-winding was once supported and could be useful
    * in some cases. If this is need see: D17137 to restore support. */
@@ -595,7 +598,7 @@ UvVertMap *BM_uv_vert_map_create(BMesh *bm, const bool use_select, const bool re
             BM_iter_at_index(bm, BM_LOOPS_OF_FACE, efa, iterv->loop_of_face_index));
         uv2 = BM_ELEM_CD_GET_FLOAT_P(l, cd_loop_uv_offset);
 
-        if (compare_v2v2(uv2, uv, STD_UV_CONNECT_LIMIT)) {
+        if (compare_v2v2(uv2, uv, connect_limit)) {
           if (lastv) {
             lastv->next = next;
           }

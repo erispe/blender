@@ -535,6 +535,17 @@ class USERPREF_PT_edit_cursor(EditingPanel, CenterAlignMixIn, Panel):
         col.prop(edit, "use_cursor_lock_adjust", text="Lock Adjust")
 
 
+class USERPREF_PT_edit_uv(EditingPanel, CenterAlignMixIn, Panel):
+    bl_label = "UV Editing"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw_centered(self, context, layout):
+        prefs = context.preferences
+        edit = prefs.edit
+
+        layout.prop(edit, "uv_island_tolerance", text="Island Tolerance")
+
+
 class USERPREF_PT_edit_gpencil(EditingPanel, CenterAlignMixIn, Panel):
     bl_label = "Grease Pencil"
     bl_options = {'DEFAULT_CLOSED'}
@@ -3128,6 +3139,7 @@ classes = (
     USERPREF_PT_edit_objects_new,
     USERPREF_PT_edit_objects_duplicate_data,
     USERPREF_PT_edit_cursor,
+    USERPREF_PT_edit_uv,
     USERPREF_PT_edit_annotations,
     USERPREF_PT_edit_weight_paint,
     USERPREF_PT_edit_gpencil,

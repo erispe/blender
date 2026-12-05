@@ -32,7 +32,6 @@
 #include "BKE_editmesh.hh"
 #include "BKE_layer.hh"
 #include "BKE_mesh.hh"
-#include "BKE_mesh_mapping.hh"
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
@@ -57,6 +56,7 @@
 #include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
 #include "DNA_object_types.h"
+#include "DNA_userdef_types.h"
 
 #include "bmesh_tools.hh"
 
@@ -3939,6 +3939,8 @@ bool EDBM_select_interior_faces(BMesh *bm)
 
 struct DelimitData {
   int cd_loop_uv_offset;
+  /** UV distance (per axis) within which UVs count as connected, see #UserDef. */
+  float uv_connect_limit;
 };
 
 /**
@@ -3951,6 +3953,7 @@ static bool select_linked_delimit_uv_edge_connected(const BMLoop *l_a,
 {
   BLI_assert(l_a->e == l_b->e);
   const int cd_loop_uv_offset = delimit_data->cd_loop_uv_offset;
+  const float limit = delimit_data->uv_connect_limit;
   const float *luv_a_curr = BM_ELEM_CD_GET_FLOAT_P(l_a, cd_loop_uv_offset);
   const float *luv_a_next = BM_ELEM_CD_GET_FLOAT_P(l_a->next, cd_loop_uv_offset);
   const float *luv_b_curr = BM_ELEM_CD_GET_FLOAT_P(l_b, cd_loop_uv_offset);
@@ -3958,8 +3961,8 @@ static bool select_linked_delimit_uv_edge_connected(const BMLoop *l_a,
   if (l_a->v != l_b->v) {
     std::swap(luv_b_curr, luv_b_next);
   }
-  return compare_v2v2(luv_a_curr, luv_b_curr, STD_UV_CONNECT_LIMIT) &&
-         compare_v2v2(luv_a_next, luv_b_next, STD_UV_CONNECT_LIMIT);
+  return compare_v2v2(luv_a_curr, luv_b_curr, limit) &&
+         compare_v2v2(luv_a_next, luv_b_next, limit);
 }
 
 static bool select_linked_delimit_test(BMEdge *e, int delimit, const DelimitData *delimit_data)
@@ -4053,6 +4056,7 @@ static void select_linked_delimit_begin(BMesh *bm, int delimit)
 
   if (delimit & BMO_DELIM_UV) {
     delimit_data.cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
+    delimit_data.uv_connect_limit = U.uv_island_tolerance;
     if (delimit_data.cd_loop_uv_offset == -1) {
       delimit &= ~BMO_DELIM_UV;
     }

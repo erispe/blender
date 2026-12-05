@@ -189,8 +189,14 @@ void BM_uv_vert_map_free(UvVertMap *vmap);
 UvMapVert *BM_uv_vert_map_at_index(UvVertMap *vmap, unsigned int v);
 /**
  * Return a new #UvVertMap from the edit-mesh.
+ *
+ * \param connect_limit: Face corners of the same vertex whose UVs differ by no more than this
+ * (per axis) are grouped together, see #STD_UV_CONNECT_LIMIT.
  */
-UvVertMap *BM_uv_vert_map_create(BMesh *bm, bool use_select, bool respect_hide);
+UvVertMap *BM_uv_vert_map_create(BMesh *bm,
+                                 bool use_select,
+                                 bool respect_hide,
+                                 float connect_limit);
 
 void EDBM_flag_enable_all(BMesh *bm, char hflag);
 void EDBM_flag_disable_all(BMesh *bm, char hflag);
