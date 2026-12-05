@@ -32,6 +32,7 @@
 #include "BKE_editmesh.hh"
 #include "BKE_layer.hh"
 #include "BKE_mesh.hh"
+#include "BKE_mesh_mapping.hh"
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
@@ -3937,9 +3938,29 @@ bool EDBM_select_interior_faces(BMesh *bm)
 #define USE_LINKED_SELECT_DEFAULT_HACK
 
 struct DelimitData {
-  eCustomDataType cd_loop_type;
-  int cd_loop_offset;
+  int cd_loop_uv_offset;
 };
+
+/**
+ * Check if two loops that share an edge also have connected UVs at both ends of the edge,
+ * using the same per-vertex limit as UV island selection in the UV editor.
+ */
+static bool select_linked_delimit_uv_edge_connected(const BMLoop *l_a,
+                                                    const BMLoop *l_b,
+                                                    const DelimitData *delimit_data)
+{
+  BLI_assert(l_a->e == l_b->e);
+  const int cd_loop_uv_offset = delimit_data->cd_loop_uv_offset;
+  const float *luv_a_curr = BM_ELEM_CD_GET_FLOAT_P(l_a, cd_loop_uv_offset);
+  const float *luv_a_next = BM_ELEM_CD_GET_FLOAT_P(l_a->next, cd_loop_uv_offset);
+  const float *luv_b_curr = BM_ELEM_CD_GET_FLOAT_P(l_b, cd_loop_uv_offset);
+  const float *luv_b_next = BM_ELEM_CD_GET_FLOAT_P(l_b->next, cd_loop_uv_offset);
+  if (l_a->v != l_b->v) {
+    std::swap(luv_b_curr, luv_b_next);
+  }
+  return compare_v2v2(luv_a_curr, luv_b_curr, STD_UV_CONNECT_LIMIT) &&
+         compare_v2v2(luv_a_next, luv_b_next, STD_UV_CONNECT_LIMIT);
+}
 
 static bool select_linked_delimit_test(BMEdge *e, int delimit, const DelimitData *delimit_data)
 {
@@ -3976,10 +3997,16 @@ static bool select_linked_delimit_test(BMEdge *e, int delimit, const DelimitData
   }
 
   if (delimit & BMO_DELIM_UV) {
-    if (BM_edge_is_contiguous_loop_cd(
-            e, delimit_data->cd_loop_type, delimit_data->cd_loop_offset) == 0)
-    {
-      return true;
+    /* Use the same UV limit as UV island selection in the UV editor, instead of the much looser
+     * generic custom-data comparison (#BM_edge_is_contiguous_loop_cd), so shells that are
+     * separate in the UV editor are also delimited here. */
+    if (e->l && e->l->radial_next != e->l) {
+      const BMLoop *l_iter = e->l->radial_next;
+      do {
+        if (!select_linked_delimit_uv_edge_connected(e->l, l_iter, delimit_data)) {
+          return true;
+        }
+      } while ((l_iter = l_iter->radial_next) != e->l);
     }
   }
 
@@ -4025,9 +4052,8 @@ static void select_linked_delimit_begin(BMesh *bm, int delimit)
   DelimitData delimit_data{};
 
   if (delimit & BMO_DELIM_UV) {
-    delimit_data.cd_loop_type = CD_PROP_FLOAT2;
-    delimit_data.cd_loop_offset = CustomData_get_offset(&bm->ldata, delimit_data.cd_loop_type);
-    if (delimit_data.cd_loop_offset == -1) {
+    delimit_data.cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
+    if (delimit_data.cd_loop_uv_offset == -1) {
       delimit &= ~BMO_DELIM_UV;
     }
   }
